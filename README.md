@@ -5,6 +5,8 @@
 A phone-browser remote that runs **on your Android TV or projector itself**. Install the app, scan the QR code it shows on screen, and you're in. No PC, hub, cloud, hard-coded IP or shared password.
 
 ## Android app (recommended) - `android/`
+
+<p align="center"><img src="docs/tv-screen.png" width="640" alt="SoloRemote pairing screen on the TV"></p>
 - Shows a **QR code** with the device's current address and a random per-install key. Changed Wi-Fi? The QR updates itself.
 - Web remote: D-pad, OK/Back/Home/Menu, volume, mute, power, touchpad (swipe or direct), live typing with Delete/Clear/Enter.
 - **App launcher built from the apps installed on the device**, with search. Nothing hard-coded.
