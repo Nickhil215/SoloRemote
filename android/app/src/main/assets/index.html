@@ -4,7 +4,7 @@
 .g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}button,input{font-size:18px;padding:16px 4px;border:0;border-radius:14px;background:#232833;color:#fff}
 .p{background:#3b6cff}input{width:100%;box-sizing:border-box;text-align:left;padding:14px}
 #st{font-size:13px;color:#9aa4b5;text-align:center;min-height:16px}#apps button{font-size:14px;padding:12px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#apps{max-height:230px;overflow:auto}</style>
+#apps{max-height:300px;overflow:auto}.h{grid-column:1/-1;color:#9aa4b5;font-size:13px;text-transform:uppercase;letter-spacing:.06em;margin-top:6px}</style>
 <div id=st>connecting...</div>
 <div class=g>
 <button onclick=k('home')>Home</button><button onclick=k('up')>▲</button><button onclick=k('back')>Back</button>
@@ -36,8 +36,22 @@ const T=document.getElementById('t');
 T.addEventListener('beforeinput',e=>{if(e.inputType=='deleteContentBackward'){k('del')}else if(e.inputType=='insertLineBreak'||e.inputType=='insertParagraph'){k('enter');e.preventDefault()}});
 T.addEventListener('input',e=>{if(e.inputType&&e.inputType.startsWith('insert')&&e.data){x(e.data)}if(T.value.length>20)T.value=T.value.slice(-5)});
 T.addEventListener('keydown',e=>{if(e.key=='Enter'){k('enter');e.preventDefault()}});
+const LS=(n,d)=>{try{return JSON.parse(localStorage.getItem(n))||d}catch(e){return d}};
+let FAV=LS('fav',[]),REC=LS('rec',[]);
+function launch(p){REC=[p].concat(REC.filter(x=>x!=p)).slice(0,8);localStorage.setItem('rec',JSON.stringify(REC));a(p);draw()}
+function pin(p){FAV=FAV.includes(p)?FAV.filter(x=>x!=p):FAV.concat([p]);localStorage.setItem('fav',JSON.stringify(FAV));draw()}
+function section(box,title,list){if(!list.length)return;const h=document.createElement('div');h.className='h';h.textContent=title;box.appendChild(h);
+list.forEach(z=>{const b=document.createElement('button');b.textContent=(FAV.includes(z.p)?'\u2605 ':'')+z.n;b.title=z.p;
+let tm=0,long=0;b.addEventListener('pointerdown',()=>{long=0;tm=setTimeout(()=>{long=1;pin(z.p)},550)});
+['pointerup','pointerleave','pointercancel'].forEach(e=>b.addEventListener(e,()=>clearTimeout(tm)));
+b.addEventListener('click',()=>{if(!long)launch(z.p)});b.addEventListener('contextmenu',e=>e.preventDefault());box.appendChild(b)})}
 function draw(){const q=document.getElementById('q').value.toLowerCase(),box=document.getElementById('apps');box.innerHTML='';
-APPS.filter(z=>z.n.toLowerCase().includes(q)).forEach(z=>{const b=document.createElement('button');b.textContent=z.n;b.title=z.p;b.onclick=()=>a(z.p);box.appendChild(b)})}
+const by=p=>APPS.find(z=>z.p==p),match=z=>z&&z.n.toLowerCase().includes(q);
+if(q){section(box,'Results',APPS.filter(match));return}
+section(box,'Pinned',FAV.map(by).filter(Boolean));
+section(box,'Recent',REC.filter(p=>!FAV.includes(p)).map(by).filter(Boolean).slice(0,6));
+section(box,'All apps',APPS);
+if(APPS.length)box.insertAdjacentHTML('beforeend','<div class=h style="font-size:12px;text-transform:none">Long-press an app to pin or unpin it</div>')}
 document.getElementById('q').addEventListener('input',draw);
 async function init(){try{const i=await (await f('/info')).json();W=i.w;H=i.h;document.title='SoloRemote - '+i.name;
 document.getElementById('st').textContent=i.name+' - '+(i.adb?'connected'+(i.fast?' (fast keys)':''):i.status);
