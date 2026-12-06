@@ -9,7 +9,7 @@ A phone-browser remote that runs **on your Android TV or projector itself**. Ins
 - Web remote: D-pad, OK/Back/Home/Menu, volume, mute, power, touchpad (swipe or direct), live typing with Delete/Clear/Enter.
 - **App launcher built from the apps installed on the device**, with search. Nothing hard-coded.
 - Vendor extras (keystone, zoom, projection mode) appear only when the device has them.
-- Starts at boot, runs as a background service.
+- Starts at boot, runs as a background service. Also announces itself over mDNS (`SoloRemote._http._tcp`, host `Android.local` on most devices); iPhones and Macs can use it, many Android browsers can't resolve `.local`, so the QR code always uses the IP address.
 - Pin favourite apps (long-press) and see recent ones; pair several phones and remove them from the TV screen.
 - "Add to Home Screen" on your phone to keep the remote as an app icon (iPhone: Share > Add to Home Screen gives a full-screen app; Android Chrome gives a shortcut, since the page is plain HTTP on your LAN).
 - Keys are sent through the device's own ADB (`localhost:5555`), using [dadb](https://github.com/mobile-dev-inc/dadb). Fast path (~20 ms) is used when a known IR input device is found; otherwise it falls back to `input keyevent`.
