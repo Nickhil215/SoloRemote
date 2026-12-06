@@ -30,7 +30,8 @@ import java.util.Map;
 public class MainActivity extends Activity {
     static volatile boolean foreground;
     private ImageView qr;
-    private TextView urlView, statusView, pairedTitle;
+    private TextView urlView, statusView, pairedTitle, helpView;
+    private LinearLayout helpRow;
     private LinearLayout phones;
     private String shownUrl = "", shownPhones = "";
     private final Handler h = new Handler(Looper.getMainLooper());
@@ -84,7 +85,18 @@ public class MainActivity extends Activity {
         fa.setOnClickListener(v -> { Config.clearDevices(this); refresh(); });
         row.addView(nk); row.addView(fa);
 
-        right.addView(statusView); right.addView(pairedTitle); right.addView(sv); right.addView(row);
+        helpView = text("", 14, Color.parseColor("#ffd479"));
+        helpView.setGravity(Gravity.START);
+        helpRow = new LinearLayout(this);
+        Button dev = new Button(this); dev.setText("Developer options");
+        dev.setOnClickListener(v -> {
+            try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)); }
+            catch (Exception e) { try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)); } catch (Exception ignored) { } }
+        });
+        Button rt = new Button(this); rt.setText("Retry now");
+        rt.setOnClickListener(v -> Adb.kick());
+        helpRow.addView(dev); helpRow.addView(rt);
+        right.addView(statusView); right.addView(helpView); right.addView(helpRow); right.addView(pairedTitle); right.addView(sv); right.addView(row);
         root.addView(left, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
         root.addView(right, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
         setContentView(root);
@@ -112,6 +124,13 @@ public class MainActivity extends Activity {
             urlView.setText(url);
         }
         statusView.setText(Adb.status);
+        boolean ok = Adb.ready();
+        statusView.setTextColor(Color.parseColor(ok ? "#7fd1a0" : "#ffd479"));
+        helpView.setVisibility(ok ? View.GONE : View.VISIBLE);
+        helpRow.setVisibility(ok ? View.GONE : View.VISIBLE);
+        if (!ok) helpView.setText(Adb.refused
+            ? "To turn it on:\n1. Open Developer options (button below). If it is missing: Settings > About > tap Build number 7 times.\n2. Turn on USB debugging.\n3. Turn on ADB over network / Wireless debugging (port 5555).\n4. Press Retry now."
+            : "Accept the 'Allow USB debugging?' prompt on this screen (tick Always allow), then press Retry now.");
 
         List<String[]> list = Config.deviceList(this);
         StringBuilder sig = new StringBuilder();

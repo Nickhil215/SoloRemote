@@ -15,7 +15,13 @@ final class Adb {
     private static String evDev;        // fast key path device, or null
     private static int evSize = 16;     // sizeof(struct input_event) of the shell
 
+    private static final Object KICK = new Object();
+    static volatile boolean refused;   // adbd not listening: ADB over network is off
+
     private Adb() {}
+
+    /** Retry the connection now instead of waiting for the next poll. */
+    static void kick() { synchronized (KICK) { KICK.notifyAll(); } }
 
     static boolean ready() { return dadb != null; }
     static boolean fast() { return evDev != null; }
@@ -27,9 +33,10 @@ final class Adb {
             try {
                 if (dadb == null) {
                     if (!priv.exists()) AdbKeyPair.Companion.generate(priv, pub);
-                    status = "Connecting to ADB (accept the prompt on screen: Always allow)...";
+                    status = "Connecting to ADB...";
                     Dadb d = Dadb.Companion.create("localhost", 5555, AdbKeyPair.Companion.read(priv, pub));
                     d.shell("true");
+                    refused = false;
                     synchronized (LOCK) { dadb = d; sh = null; }
                     setup();
                     status = "Connected" + (fast() ? " (fast keys)" : " (standard keys)");
@@ -38,10 +45,11 @@ final class Adb {
                 }
             } catch (Throwable t) {
                 synchronized (LOCK) { dadb = null; sh = null; evDev = null; }
-                String m = String.valueOf(t.getMessage());
-                status = "Waiting for ADB on localhost:5555 - enable 'ADB over network' and accept the prompt. (" + m + ")";
+                refused = t instanceof java.net.ConnectException || String.valueOf(t.getMessage()).contains("ECONNREFUSED");
+                status = refused ? "ADB over network is off (nothing is listening on localhost:5555)"
+                                 : "Waiting for you to accept the 'Allow USB debugging?' prompt on this screen";
             }
-            try { Thread.sleep(dadb == null ? 4000 : 10000); } catch (InterruptedException e) { return; }
+            try { synchronized (KICK) { KICK.wait(dadb == null ? 4000 : 10000); } } catch (InterruptedException e) { return; }
         }
     }
 
