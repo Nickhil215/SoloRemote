@@ -14,20 +14,25 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.EncodeHintType;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
+import java.text.DateFormat;
+import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
-/** Shows the QR code. Scan it with a phone on the same Wi-Fi to open the remote. */
+/** Shows the QR code and the paired phones. Scan the QR with a phone on the same Wi-Fi to pair it. */
 public class MainActivity extends Activity {
     static volatile boolean foreground;
     private ImageView qr;
-    private TextView urlView, statusView;
-    private String shownUrl = "";
+    private TextView urlView, statusView, pairedTitle;
+    private LinearLayout phones;
+    private String shownUrl = "", shownPhones = "";
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
         @Override public void run() { refresh(); h.postDelayed(this, 2000); }
@@ -39,28 +44,49 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(s); else startService(s);
 
         LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        root.setOrientation(LinearLayout.HORIZONTAL);
         root.setGravity(Gravity.CENTER);
         root.setBackgroundColor(Color.parseColor("#0f1115"));
-        root.setPadding(24, 16, 24, 16);
+        root.setPadding(32, 24, 32, 24);
 
+        // left: pairing
+        LinearLayout left = new LinearLayout(this);
+        left.setOrientation(LinearLayout.VERTICAL);
+        left.setGravity(Gravity.CENTER);
         TextView title = text("SoloRemote", 30, Color.WHITE);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        TextView sub = text("Scan with your phone camera (same Wi-Fi) to pair it with this screen", 16, Color.parseColor("#9aa4b5"));
+        TextView sub = text("Scan with your phone camera (same Wi-Fi) to pair it", 15, Color.parseColor("#9aa4b5"));
         qr = new ImageView(this);
         qr.setBackgroundColor(Color.WHITE);
         qr.setLayoutParams(new LinearLayout.LayoutParams(400, 400));
-        urlView = text("", 14, Color.parseColor("#9aa4b5"));
+        urlView = text("", 13, Color.parseColor("#9aa4b5"));
+        left.addView(title); left.addView(sub); left.addView(qr); left.addView(urlView);
+
+        // right: status, paired phones, actions
+        LinearLayout right = new LinearLayout(this);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.setPadding(48, 0, 0, 0);
         statusView = text("", 15, Color.parseColor("#7fd1a0"));
+        statusView.setGravity(Gravity.START);
+        pairedTitle = text("", 20, Color.WHITE);
+        pairedTitle.setGravity(Gravity.START);
+        pairedTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        phones = new LinearLayout(this);
+        phones.setOrientation(LinearLayout.VERTICAL);
+        ScrollView sv = new ScrollView(this);
+        sv.addView(phones);
+        sv.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
         LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER);
-        Button nk = new Button(this); nk.setText("New key (invalidates old QR)");
+        Button nk = new Button(this); nk.setText("New QR key");
         nk.setOnClickListener(v -> { Config.rotate(this); refresh(); });
-        row.addView(nk);
+        Button fa = new Button(this); fa.setText("Unpair all phones");
+        fa.setOnClickListener(v -> { Config.clearDevices(this); refresh(); });
+        row.addView(nk); row.addView(fa);
 
-        root.addView(title); root.addView(sub);
-        root.addView(qr); root.addView(urlView); root.addView(statusView); root.addView(row);
+        right.addView(statusView); right.addView(pairedTitle); right.addView(sv); right.addView(row);
+        root.addView(left, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+        root.addView(right, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
         setContentView(root);
         nk.requestFocus();
     }
@@ -86,6 +112,24 @@ public class MainActivity extends Activity {
             urlView.setText(url);
         }
         statusView.setText(Adb.status);
+
+        List<String[]> list = Config.deviceList(this);
+        StringBuilder sig = new StringBuilder();
+        for (String[] d : list) sig.append(d[0]);
+        if (!sig.toString().equals(shownPhones)) {
+            shownPhones = sig.toString();
+            pairedTitle.setText(list.isEmpty() ? "No phones paired yet" : "Paired phones (" + list.size() + ")");
+            phones.removeAllViews();
+            DateFormat df = DateFormat.getDateInstance(DateFormat.MEDIUM);
+            for (final String[] d : list) {
+                Button b = new Button(this);
+                b.setAllCaps(false);
+                b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+                b.setText(d[1] + "  -  paired " + df.format(new Date(Long.parseLong(d[2]))) + "   [OK = remove]");
+                b.setOnClickListener((View v) -> { Config.removeDevice(this, d[0]); refresh(); });
+                phones.addView(b);
+            }
+        }
     }
 
     private static Bitmap qr(String data) {

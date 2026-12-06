@@ -56,6 +56,28 @@ final class Config {
         return t;
     }
 
+    /** Paired phones as {token, name, ts}, oldest first. */
+    static synchronized java.util.List<String[]> deviceList(Context c) {
+        java.util.List<String[]> out = new java.util.ArrayList<>();
+        JSONObject o = devs(c);
+        java.util.Iterator<String> it = o.keys();
+        while (it.hasNext()) {
+            String t = it.next();
+            JSONObject d = o.optJSONObject(t);
+            out.add(new String[]{t, d == null ? "Phone" : d.optString("name", "Phone"), d == null ? "0" : String.valueOf(d.optLong("ts"))});
+        }
+        java.util.Collections.sort(out, (a, b) -> Long.compare(Long.parseLong(a[2]), Long.parseLong(b[2])));
+        return out;
+    }
+
+    static synchronized void removeDevice(Context c, String token) {
+        JSONObject o = devs(c);
+        o.remove(token);
+        saveDevs(c, o);
+    }
+
+    static synchronized void clearDevices(Context c) { saveDevs(c, new JSONObject()); }
+
     static synchronized boolean validToken(Context c, String t) {
         if (t == null || t.isEmpty()) return false;
         JSONObject o = devs(c);
