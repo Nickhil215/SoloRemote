@@ -19,7 +19,7 @@ jobs:
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
       - name: Rename APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk SoloRemote-${{ github.ref_name }}.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "SoloRemote-$(echo "$GITHUB_REF_NAME" | tr '/' '-').apk"
       - uses: actions/upload-artifact@v4
         with:
           name: SoloRemote-apk
