@@ -75,6 +75,18 @@ final class WebServer extends NanoHTTPD {
                     Adb.key(code);
                     return text(Response.Status.OK, "ok");
                 }
+                case "/vol": {
+                    if (q.get("set") != null) {
+                        int[] cur = Adb.volume();
+                        Adb.setVolume(Math.max(0, Math.min(cur[1], num(q.get("set")))));
+                    }
+                    int[] v = Adb.volume();
+                    return json(new JSONObject().put("v", v[0]).put("max", v[1]));
+                }
+                case "/screen": {
+                    Adb.key("1".equals(q.get("on")) ? 224 : 223);
+                    return text(Response.Status.OK, "ok");
+                }
                 case "/text": {
                     String v = q.get("v");
                     if (v != null) Adb.text(v.length() > 200 ? v.substring(0, 200) : v);

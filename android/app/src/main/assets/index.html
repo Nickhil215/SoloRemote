@@ -15,6 +15,8 @@
 <button onclick=k('vol_down')>Vol −</button><button onclick=k('down')>▼</button><button onclick=k('vol_up')>Vol +</button>
 <button onclick=k('play')>⏯</button><button onclick=k('mute')>Mute</button><button onclick=k('menu')>Menu</button>
 <button onclick=k('power')>Power</button></div>
+<div class=g style="grid-template-columns:auto 1fr auto;align-items:center"><span>🔈</span><input id=vol type=range min=0 max=100 value=0 style="padding:0;height:36px;background:none" aria-label=Volume><b id=vv>-</b></div>
+<div class=g style="grid-template-columns:1fr 1fr"><button onclick="f('/screen','on=0')">Screen off</button><button onclick="f('/screen','on=1')">Screen on</button></div>
 <div id=extras class=g></div>
 <input id=q placeholder="Search apps" autocomplete=off>
 <div id=apps class=g></div>
@@ -57,10 +59,14 @@ section(box,'Pinned',FAV.map(by).filter(Boolean));
 section(box,'Recent',REC.filter(p=>!FAV.includes(p)).map(by).filter(Boolean).slice(0,6));
 section(box,'All apps',APPS);
 if(APPS.length)box.insertAdjacentHTML('beforeend','<div class=h style="font-size:12px;text-transform:none">Long-press an app to pin or unpin it</div>')}
+let vt=0;const V=document.getElementById('vol'),VV=document.getElementById('vv');
+V.addEventListener('input',()=>{VV.textContent=V.value;clearTimeout(vt);vt=setTimeout(()=>f('/vol','set='+V.value),150)});
+async function loadVol(){try{const j=await (await f('/vol')).json();V.max=j.max;V.value=j.v;VV.textContent=j.v}catch(e){}}
+setInterval(()=>{if(document.activeElement!=V&&!document.hidden)loadVol()},5000);
 async function sendPaste(){const t=document.getElementById('pb').value;for(let i=0;i<t.length;i+=100)await x(t.slice(i,i+100))}
 document.getElementById('q').addEventListener('input',draw);
 async function init(){try{const i=await (await f('/info')).json();W=i.w;H=i.h;document.title='SoloRemote - '+i.name;
 document.getElementById('st').textContent=i.name+' - '+(i.adb?'connected'+(i.fast?' (fast keys)':''):i.status);
 const ex=document.getElementById('extras');(i.extras||[]).forEach(z=>{const b=document.createElement('button');b.textContent=z.label;b.onclick=()=>c(z.id);ex.appendChild(b)});
-APPS=await (await f('/apps')).json();draw()}catch(e){document.getElementById('st').textContent='cannot reach the device'}}
+APPS=await (await f('/apps')).json();draw();loadVol()}catch(e){document.getElementById('st').textContent='cannot reach the device'}}
 init()</script>

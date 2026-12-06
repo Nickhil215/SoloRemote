@@ -121,9 +121,19 @@ final class Adb {
     }
 
     static void key(int code) throws Exception {
-        if (fast() && code != 26) fastKeys(new int[]{code}, false);
+        if (fast() && code != 26 && code != 223 && code != 224) fastKeys(new int[]{code}, false);
         else sh("input keyevent " + code);
     }
+
+    /** {current, max} of the music stream. */
+    static int[] volume() throws Exception {
+        String o = sh("dumpsys audio | grep -A12 '^- STREAM_MUSIC'");
+        java.util.regex.Matcher mx = java.util.regex.Pattern.compile("Max:\\s*(\\d+)").matcher(o);
+        java.util.regex.Matcher cur = java.util.regex.Pattern.compile("streamVolume:\\s*(\\d+)").matcher(o);
+        return new int[]{cur.find() ? Integer.parseInt(cur.group(1)) : 0, mx.find() ? Integer.parseInt(mx.group(1)) : 100};
+    }
+
+    static void setVolume(int v) throws Exception { sh("cmd media_session volume --stream 3 --set " + v); }
 
     static void clearField() throws Exception {
         int[] c = new int[41];
