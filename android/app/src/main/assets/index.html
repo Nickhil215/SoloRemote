@@ -1,0 +1,47 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>SoloRemote</title>
+<style>:root{color-scheme:dark}body{font:17px system-ui;background:#0f1115;color:#eee;margin:0;padding:14px;max-width:440px;margin:auto}
+.g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}button,input{font-size:18px;padding:16px 4px;border:0;border-radius:14px;background:#232833;color:#fff}
+.p{background:#3b6cff}input{width:100%;box-sizing:border-box;text-align:left;padding:14px}
+#st{font-size:13px;color:#9aa4b5;text-align:center;min-height:16px}#apps button{font-size:14px;padding:12px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#apps{max-height:230px;overflow:auto}</style>
+<div id=st>connecting...</div>
+<div class=g>
+<button onclick=k('home')>Home</button><button onclick=k('up')>▲</button><button onclick=k('back')>Back</button>
+<button onclick=k('left')>◀</button><button class=p onclick=k('ok')>OK</button><button onclick=k('right')>▶</button>
+<button onclick=k('vol_down')>Vol −</button><button onclick=k('down')>▼</button><button onclick=k('vol_up')>Vol +</button>
+<button onclick=k('play')>⏯</button><button onclick=k('mute')>Mute</button><button onclick=k('menu')>Menu</button>
+<button onclick=k('power')>Power</button></div>
+<div id=extras class=g></div>
+<input id=q placeholder="Search apps" autocomplete=off>
+<div id=apps class=g></div>
+<div id=pad style="height:240px;border-radius:18px;background:#1a1f2b;margin:10px 0;touch-action:none;display:flex;align-items:center;justify-content:center;color:#667;user-select:none">touchpad: swipe = arrows, tap = OK</div>
+<div class=g style="grid-template-columns:1fr"><button id=m onclick=tm()>Mode: Swipe</button></div>
+<input id=t autocomplete=off autocapitalize=off placeholder="Tap here and type: goes live to the screen">
+<div class=g><button onclick="k('del')">⌫ Delete</button><button onclick="k('clear')">Clear</button><button class=p onclick="k('enter')">Enter ↵</button></div>
+<script>const K=new URLSearchParams(location.search).get('k')||'';
+const f=(p,q)=>fetch(p+'?k='+K+(q?'&'+q:'')).catch(()=>0);
+let W=1280,H=720,mode='swipe',sx,sy,lx,ly,mv=0,t0=0,APPS=[];const P=document.getElementById('pad');
+const k=n=>f('/key','n='+n),c=n=>f('/act','n='+n),x=v=>f('/text','v='+encodeURIComponent(v)),a=p=>f('/app','p='+encodeURIComponent(p));
+function tm(){mode=mode=='swipe'?'direct':'swipe';document.getElementById('m').textContent='Mode: '+(mode=='swipe'?'Swipe':'Direct');
+P.textContent=mode=='swipe'?'touchpad: swipe = arrows, tap = OK':'direct: tap/drag where you want on screen'}
+P.addEventListener('pointerdown',e=>{P.setPointerCapture(e.pointerId);sx=lx=e.clientX;sy=ly=e.clientY;mv=0;t0=Date.now()});
+P.addEventListener('pointermove',e=>{if(mode!='swipe'||sx==null)return;const dx=e.clientX-lx,dy=e.clientY-ly,T=38;
+if(Math.abs(dx)<T&&Math.abs(dy)<T)return;mv=1;if(Math.abs(dx)>Math.abs(dy))k(dx>0?'right':'left');else k(dy>0?'down':'up');lx=e.clientX;ly=e.clientY});
+P.addEventListener('pointerup',e=>{const r=P.getBoundingClientRect();
+if(mode=='swipe'){if(!mv&&Date.now()-t0<400)k('ok')}
+else{const X=v=>Math.round(v*W),Y=v=>Math.round(v*H),a=(e.clientX-r.left)/r.width,b=(e.clientY-r.top)/r.height,c=(sx-r.left)/r.width,d=(sy-r.top)/r.height;
+if(Math.hypot(e.clientX-sx,e.clientY-sy)<12)f('/tap','x='+X(a)+'&y='+Y(b));else f('/swipe','x1='+X(c)+'&y1='+Y(d)+'&x2='+X(a)+'&y2='+Y(b))}
+sx=null});
+const T=document.getElementById('t');
+T.addEventListener('beforeinput',e=>{if(e.inputType=='deleteContentBackward'){k('del')}else if(e.inputType=='insertLineBreak'||e.inputType=='insertParagraph'){k('enter');e.preventDefault()}});
+T.addEventListener('input',e=>{if(e.inputType&&e.inputType.startsWith('insert')&&e.data){x(e.data)}if(T.value.length>20)T.value=T.value.slice(-5)});
+T.addEventListener('keydown',e=>{if(e.key=='Enter'){k('enter');e.preventDefault()}});
+function draw(){const q=document.getElementById('q').value.toLowerCase(),box=document.getElementById('apps');box.innerHTML='';
+APPS.filter(z=>z.n.toLowerCase().includes(q)).forEach(z=>{const b=document.createElement('button');b.textContent=z.n;b.title=z.p;b.onclick=()=>a(z.p);box.appendChild(b)})}
+document.getElementById('q').addEventListener('input',draw);
+async function init(){try{const i=await (await f('/info')).json();W=i.w;H=i.h;document.title='SoloRemote - '+i.name;
+document.getElementById('st').textContent=i.name+' - '+(i.adb?'connected'+(i.fast?' (fast keys)':''):i.status);
+const ex=document.getElementById('extras');(i.extras||[]).forEach(z=>{const b=document.createElement('button');b.textContent=z.label;b.onclick=()=>c(z.id);ex.appendChild(b)});
+APPS=await (await f('/apps')).json();draw()}catch(e){document.getElementById('st').textContent='cannot reach the device'}}
+init()</script>

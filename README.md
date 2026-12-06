@@ -1,39 +1,43 @@
-# termux-tv-remote
+# SoloRemote (termux-tv-remote)
 
-A web remote that runs on your Android TV or projector itself. Open the page on your phone's browser (same Wi-Fi) and control the device. No PC, hub or cloud is needed.
+A phone-browser remote that runs **on your Android TV or projector itself**. Install the app, scan the QR code it shows on screen, and you're in. No PC, hub, cloud, hard-coded IP or shared password.
 
-## Features
-- D-pad, OK, Back, Home, Menu, volume, mute, power
-- Touchpad (swipe and direct-tap modes)
-- Live typing with Delete, Clear and Enter
-- App shortcuts (OTT apps, browser, files)
-- Projector extras: keystone, zoom, projection mode
-- About 20 ms key latency using the IR uinput device (falls back to slower methods on other devices; generic fallback is planned)
+## Android app (recommended) - `android/`
+- Shows a **QR code** with the device's current address and a random per-install key. Changed Wi-Fi? The QR updates itself.
+- Web remote: D-pad, OK/Back/Home/Menu, volume, mute, power, touchpad (swipe or direct), live typing with Delete/Clear/Enter.
+- **App launcher built from the apps installed on the device**, with search. Nothing hard-coded.
+- Vendor extras (keystone, zoom, projection mode) appear only when the device has them.
+- Starts at boot, runs as a background service.
+- Keys are sent through the device's own ADB (`localhost:5555`), using [dadb](https://github.com/mobile-dev-inc/dadb). Fast path (~20 ms) is used when a known IR input device is found; otherwise it falls back to `input keyevent`.
 
-## How it works
-`src/remote.py` is a small Python (stdlib only) HTTP server run in [Termux](https://github.com/termux/termux-app). It sends keys through the device's own ADB at `localhost:5555`, so nothing else on the network is involved.
+### Install
+1. On the device: Settings > Developer options > turn on **USB debugging** and **ADB over network** (port 5555).
+2. Install the APK (`adb install app-debug.apk`, or from a file manager).
+3. Open **SoloRemote**. Accept the "Allow USB debugging?" prompt once (tick *Always allow*).
+4. Scan the QR code with your phone (same Wi-Fi). Use "New key" on the TV screen to invalidate old QR codes.
 
-## Setup
-1. Install Termux and Termux:Boot (from GitHub or F-Droid, not the Play Store).
-2. Turn on Developer options, then ADB debugging and ADB over network (port 5555). Authorize localhost once.
-3. In Termux: `pkg install python android-tools`
-4. Copy `src/remote.py` to `~/remote.py`.
-5. Create a secret key: `echo "choose-a-long-random-key" > ~/.remote_key`
-6. Run `python ~/remote.py`, then open `http://<device-ip>:8765/?k=<your key>` on your phone.
-7. Auto-start: copy `boot/start-remote.sh` to `~/.termux/boot/` and `chmod +x` it. Open Termux:Boot once.
+### Build
+```
+cd android
+echo "sdk.dir=$ANDROID_HOME" > local.properties
+./gradlew assembleDebug        # needs JDK 17 and the Android SDK (platform 34)
+```
+APK: `android/app/build/outputs/apk/debug/app-debug.apk`
+
+## Termux version (legacy) - `termux/`
+The original Python script version. Needs Termux and Termux:Boot; superseded by the app.
 
 ## Status
-Developed and tested on an Allwinner H716 Android 11 projector. Other devices may need changes (input device number, app package names). See the roadmap below.
+Developed and tested on an Allwinner H716 Android 11 projector (ARMv7). Other devices are untested.
 
 ## Roadmap
-- Auto-detect the input device, fall back to `input keyevent`
-- Config file for apps and extra buttons
-- Hide projector-only buttons by default
-- Installer script, QR code on screen
-- Security: rate limit, optional HTTPS
+- Release APKs via CI, signed
+- Optional PIN, HTTPS, per-phone pairing
+- Config for favourite apps and extra buttons
+- Test on more TVs and boxes
 
 ## Security
-Anyone on your network with the key can control the device. Use a long random key and do not expose the port to the internet.
+Anyone on your network with the key can control the device. Keep the QR private, use "New key" if it leaks, and never expose the port to the internet.
 
 ## License
 MIT
