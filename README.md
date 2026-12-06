@@ -10,6 +10,8 @@ A phone-browser remote that runs **on your Android TV or projector itself**. Ins
 - **App launcher built from the apps installed on the device**, with search. Nothing hard-coded.
 - Vendor extras (keystone, zoom, projection mode) appear only when the device has them.
 - Starts at boot, runs as a background service.
+- Pin favourite apps (long-press) and see recent ones; pair several phones and remove them from the TV screen.
+- "Add to Home Screen" on your phone to keep the remote as an app icon (iPhone: Share > Add to Home Screen gives a full-screen app; Android Chrome gives a shortcut, since the page is plain HTTP on your LAN).
 - Keys are sent through the device's own ADB (`localhost:5555`), using [dadb](https://github.com/mobile-dev-inc/dadb). Fast path (~20 ms) is used when a known IR input device is found; otherwise it falls back to `input keyevent`.
 
 ### Install

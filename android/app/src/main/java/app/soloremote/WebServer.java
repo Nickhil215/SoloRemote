@@ -40,6 +40,12 @@ final class WebServer extends NanoHTTPD {
 
     @Override public Response serve(IHTTPSession s) {
         Map<String, String> q = s.getParms();
+        // Static PWA files (no secrets) are public so the phone can fetch them without cookies.
+        switch (s.getUri()) {
+            case "/manifest.json": return asset("manifest.json", "application/manifest+json");
+            case "/icon-192.png": return asset("icon-192.png", "image/png");
+            case "/icon-512.png": return asset("icon-512.png", "image/png");
+        }
         if (!Config.validToken(ctx, s.getCookies().read("sr"))) {
             String k = q.get("k");
             if (k == null || !MessageDigest.isEqual(k.getBytes(), Config.key(ctx).getBytes())) return text(Response.Status.FORBIDDEN, "forbidden");
@@ -111,6 +117,15 @@ final class WebServer extends NanoHTTPD {
 
     private static int num(String s) {
         try { return Math.max(0, Math.min(10000, Integer.parseInt(s))); } catch (Exception e) { return 0; }
+    }
+
+    private Response asset(String name, String mime) {
+        try {
+            byte[] b = readAll(ctx.getAssets().open(name));
+            return newFixedLengthResponse(Response.Status.OK, mime, new java.io.ByteArrayInputStream(b), b.length);
+        } catch (Exception e) {
+            return text(Response.Status.NOT_FOUND, "not found");
+        }
     }
 
     private Response page() throws Exception {
