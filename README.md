@@ -8,7 +8,10 @@ A phone-browser remote that runs **on your Android TV or projector itself**. Ins
 
 <p align="center"><img src="docs/tv-screen.png" width="640" alt="SoloRemote pairing screen on the TV"></p>
 - Shows a **QR code** with the device's current address and a random per-install key. Changed Wi-Fi? The QR updates itself.
-- Web remote: D-pad, OK/Back/Home/Menu, volume, mute, power, touchpad (swipe or direct), live typing with Delete/Clear/Enter.
+- Phone web remote with four tabs: **Remote** (round D-pad, touchpad, hold-to-repeat keys, haptics), **Apps** (real app icons, grouped by category, pinned and recent, search), **Type** (live typing and paste-and-send), **Tools** (volume slider, screen on/off, projector settings, connection info). Desktop shortcuts: arrow keys, Enter, Esc.
+
+<p align="center"><img src="docs/web-remote.png" alt="Phone web remote: Remote, Apps and Tools tabs"></p>
+
 - **App launcher built from the apps installed on the device**, with search. Nothing hard-coded.
 - Vendor extras (keystone, zoom, projection mode) appear only when the device has them.
 - Starts at boot, runs as a background service. Also announces itself over mDNS (`SoloRemote._http._tcp`, host `Android.local` on most devices); iPhones and Macs can use it, many Android browsers can't resolve `.local`, so the QR code always uses the IP address.

@@ -64,6 +64,7 @@ final class WebServer extends NanoHTTPD {
                 case "/ping": return text(Response.Status.OK, "ok");
                 case "/info": return json(info());
                 case "/apps": return json(apps());
+                case "/icon": return icon(q.get("p"));
             }
             if (!Adb.ready()) return text(Response.Status.SERVICE_UNAVAILABLE, "adb not connected: " + Adb.status);
             switch (p) {
@@ -129,6 +130,26 @@ final class WebServer extends NanoHTTPD {
 
     private static int num(String s) {
         try { return Math.max(0, Math.min(10000, Integer.parseInt(s))); } catch (Exception e) { return 0; }
+    }
+
+    /** The app's own launcher icon as a 96px PNG (only for apps that can be launched). */
+    private Response icon(String pkg) {
+        try {
+            if (pkg == null || launchComponent(pkg) == null) return text(Response.Status.NOT_FOUND, "no icon");
+            android.graphics.drawable.Drawable d = ctx.getPackageManager().getApplicationIcon(pkg);
+            android.graphics.Bitmap b = android.graphics.Bitmap.createBitmap(96, 96, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas c = new android.graphics.Canvas(b);
+            d.setBounds(0, 0, 96, 96);
+            d.draw(c);
+            java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+            b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, o);
+            byte[] bytes = o.toByteArray();
+            Response r = newFixedLengthResponse(Response.Status.OK, "image/png", new java.io.ByteArrayInputStream(bytes), bytes.length);
+            r.addHeader("Cache-Control", "private, max-age=86400");
+            return r;
+        } catch (Exception e) {
+            return text(Response.Status.NOT_FOUND, "no icon");
+        }
     }
 
     private Response asset(String name, String mime) {
