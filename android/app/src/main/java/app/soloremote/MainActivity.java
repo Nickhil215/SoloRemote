@@ -24,6 +24,7 @@ import java.util.Map;
 
 /** Shows the QR code. Scan it with a phone on the same Wi-Fi to open the remote. */
 public class MainActivity extends Activity {
+    static volatile boolean foreground;
     private ImageView qr;
     private TextView urlView, statusView;
     private String shownUrl = "";
@@ -45,7 +46,7 @@ public class MainActivity extends Activity {
 
         TextView title = text("SoloRemote", 30, Color.WHITE);
         title.setTypeface(Typeface.DEFAULT_BOLD);
-        TextView sub = text("Scan with your phone camera (same Wi-Fi) to control this screen", 16, Color.parseColor("#9aa4b5"));
+        TextView sub = text("Scan with your phone camera (same Wi-Fi) to pair it with this screen", 16, Color.parseColor("#9aa4b5"));
         qr = new ImageView(this);
         qr.setBackgroundColor(Color.WHITE);
         qr.setLayoutParams(new LinearLayout.LayoutParams(400, 400));
@@ -71,8 +72,8 @@ public class MainActivity extends Activity {
         return v;
     }
 
-    @Override protected void onResume() { super.onResume(); h.post(tick); }
-    @Override protected void onPause() { super.onPause(); h.removeCallbacks(tick); }
+    @Override protected void onResume() { super.onResume(); foreground = true; h.post(tick); }
+    @Override protected void onPause() { super.onPause(); foreground = false; h.removeCallbacks(tick); }
 
     private void refresh() {
         String url = Config.url(this);

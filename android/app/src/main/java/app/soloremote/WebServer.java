@@ -39,10 +39,19 @@ final class WebServer extends NanoHTTPD {
     WebServer(Context c, int port) { super(port); ctx = c; }
 
     @Override public Response serve(IHTTPSession s) {
-        String k = s.getParms().get("k");
-        if (k == null || !MessageDigest.isEqual(k.getBytes(), Config.key(ctx).getBytes())) return text(Response.Status.FORBIDDEN, "forbidden");
-        String p = s.getUri();
         Map<String, String> q = s.getParms();
+        if (!Config.validToken(ctx, s.getCookies().read("sr"))) {
+            String k = q.get("k");
+            if (k == null || !MessageDigest.isEqual(k.getBytes(), Config.key(ctx).getBytes())) return text(Response.Status.FORBIDDEN, "forbidden");
+            // Valid QR key: pair this phone, but only while the QR screen is open on the TV.
+            if (!MainActivity.foreground) return text(Response.Status.FORBIDDEN, "Open SoloRemote on the TV, then scan the QR code again.");
+            String t = Config.addDevice(ctx, deviceName(s.getHeaders().get("user-agent")));
+            Response r = newFixedLengthResponse(Response.Status.REDIRECT_SEE_OTHER, "text/plain", "paired");
+            r.addHeader("Location", "/");
+            r.addHeader("Set-Cookie", "sr=" + t + "; Max-Age=315360000; Path=/; HttpOnly; SameSite=Lax");
+            return r;
+        }
+        String p = s.getUri();
         try {
             switch (p) {
                 case "/": return page();
@@ -89,6 +98,15 @@ final class WebServer extends NanoHTTPD {
             return text(Response.Status.INTERNAL_ERROR, String.valueOf(e.getMessage()));
         }
         return text(Response.Status.NOT_FOUND, "not found");
+    }
+
+    private static String deviceName(String ua) {
+        if (ua == null) return "Phone";
+        if (ua.contains("iPhone")) return "iPhone";
+        if (ua.contains("iPad")) return "iPad";
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("Android [\\d.]+; ([^;)]+)").matcher(ua);
+        if (m.find()) return m.group(1).trim();
+        return ua.contains("Android") ? "Android phone" : "Phone";
     }
 
     private static int num(String s) {

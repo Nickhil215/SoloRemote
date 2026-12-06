@@ -19,8 +19,7 @@
 <div class=g style="grid-template-columns:1fr"><button id=m onclick=tm()>Mode: Swipe</button></div>
 <input id=t autocomplete=off autocapitalize=off placeholder="Tap here and type: goes live to the screen">
 <div class=g><button onclick="k('del')">⌫ Delete</button><button onclick="k('clear')">Clear</button><button class=p onclick="k('enter')">Enter ↵</button></div>
-<script>const K=new URLSearchParams(location.search).get('k')||'';
-const f=(p,q)=>fetch(p+'?k='+K+(q?'&'+q:'')).catch(()=>0);
+<script>const f=(p,q)=>fetch(p+(q?'?'+q:'')).catch(()=>0);
 let W=1280,H=720,mode='swipe',sx,sy,lx,ly,mv=0,t0=0,APPS=[];const P=document.getElementById('pad');
 const k=n=>f('/key','n='+n),c=n=>f('/act','n='+n),x=v=>f('/text','v='+encodeURIComponent(v)),a=p=>f('/app','p='+encodeURIComponent(p));
 function tm(){mode=mode=='swipe'?'direct':'swipe';document.getElementById('m').textContent='Mode: '+(mode=='swipe'?'Swipe':'Direct');

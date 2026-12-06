@@ -16,7 +16,7 @@ A phone-browser remote that runs **on your Android TV or projector itself**. Ins
 1. On the device: Settings > Developer options > turn on **USB debugging** and **ADB over network** (port 5555).
 2. Install the APK (`adb install app-debug.apk`, or from a file manager).
 3. Open **SoloRemote**. Accept the "Allow USB debugging?" prompt once (tick *Always allow*).
-4. Scan the QR code with your phone (same Wi-Fi). Use "New key" on the TV screen to invalidate old QR codes.
+4. Keep the SoloRemote screen open and scan the QR code with your phone (same Wi-Fi). The phone is paired; after that you don't need the QR again.
 
 ### Build
 ```
@@ -39,7 +39,7 @@ Developed and tested on an Allwinner H716 Android 11 projector (ARMv7). Other de
 - Test on more TVs and boxes
 
 ## Security
-Anyone on your network with the key can control the device. Keep the QR private, use "New key" if it leaks, and never expose the port to the internet.
+Scanning the QR only **pairs** a phone, and only while the SoloRemote screen is open on the TV. Each phone then gets its own token (cookie). "New key" changes the QR without unpairing phones already paired. Never expose the port to the internet.
 
 ## License
 MIT

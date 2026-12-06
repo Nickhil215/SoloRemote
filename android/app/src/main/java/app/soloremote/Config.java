@@ -7,6 +7,7 @@ import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.security.SecureRandom;
 import java.util.Collections;
+import org.json.JSONObject;
 
 /** Per-install settings: the access key and the current LAN address. Nothing is hard-coded. */
 final class Config {
@@ -30,6 +31,38 @@ final class Config {
         for (int i = 0; i < 16; i++) sb.append(ALPHABET.charAt(r.nextInt(ALPHABET.length())));
         c.getSharedPreferences("solo", Context.MODE_PRIVATE).edit().putString("key", sb.toString()).apply();
         return sb.toString();
+    }
+
+    // ---- paired phones: token -> {name, ts}. The QR key only starts pairing; the token controls the device.
+    private static JSONObject devs(Context c) {
+        try { return new JSONObject(c.getSharedPreferences("solo", Context.MODE_PRIVATE).getString("devs", "{}")); }
+        catch (Exception e) { return new JSONObject(); }
+    }
+
+    private static void saveDevs(Context c, JSONObject o) {
+        c.getSharedPreferences("solo", Context.MODE_PRIVATE).edit().putString("devs", o.toString()).apply();
+    }
+
+    static synchronized String addDevice(Context c, String name) {
+        SecureRandom r = new SecureRandom();
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 32; i++) sb.append(ALPHABET.charAt(r.nextInt(ALPHABET.length())));
+        String t = sb.toString();
+        try {
+            JSONObject o = devs(c);
+            o.put(t, new JSONObject().put("name", name).put("ts", System.currentTimeMillis()));
+            saveDevs(c, o);
+        } catch (Exception ignored) { }
+        return t;
+    }
+
+    static synchronized boolean validToken(Context c, String t) {
+        if (t == null || t.isEmpty()) return false;
+        JSONObject o = devs(c);
+        java.util.Iterator<String> it = o.keys();
+        boolean ok = false;
+        while (it.hasNext()) if (java.security.MessageDigest.isEqual(it.next().getBytes(), t.getBytes())) ok = true;
+        return ok;
     }
 
     /** The device's LAN IPv4 address, or null when it is not on a network. */
