@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/icon.png" width="128" alt="SoloRemote icon"></p>
 
-# SoloRemote (termux-tv-remote)
+# SoloRemote  
 
 A phone-browser remote that runs **on your Android TV or projector itself**. Install the app, scan the QR code it shows on screen, and you're in. No PC, hub, cloud, hard-coded IP or shared password.
 
