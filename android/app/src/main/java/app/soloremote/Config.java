@@ -10,7 +10,7 @@ import java.util.Collections;
 
 /** Per-install settings: the access key and the current LAN address. Nothing is hard-coded. */
 final class Config {
-    static final int FIRST_PORT = 8766;
+    static final int FIRST_PORT = 8765;
     static volatile int port = FIRST_PORT;
     private static final String ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
 
