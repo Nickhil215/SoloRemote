@@ -133,27 +133,53 @@ final class Adb {
         else { StringBuilder sb = new StringBuilder("input keyevent"); for (int x : c) sb.append(' ').append(x); sh(sb.toString()); }
     }
 
+    /** US-layout key for a printable ASCII char: {android keycode, shift?1:0}, or null. */
+    private static int[] keyFor(char ch) {
+        if (ch >= 'a' && ch <= 'z') return new int[]{29 + ch - 'a', 0};
+        if (ch >= 'A' && ch <= 'Z') return new int[]{29 + ch - 'A', 1};
+        if (ch >= '0' && ch <= '9') return new int[]{7 + ch - '0', 0};
+        switch (ch) {
+            case ' ': return new int[]{62, 0};
+            case '\n': return new int[]{66, 0};
+            case ',': return new int[]{55, 0};  case '<': return new int[]{55, 1};
+            case '.': return new int[]{56, 0};  case '>': return new int[]{56, 1};
+            case '/': return new int[]{76, 0};  case '?': return new int[]{76, 1};
+            case ';': return new int[]{74, 0};  case ':': return new int[]{74, 1};
+            case '\'': return new int[]{75, 0}; case '"': return new int[]{75, 1};
+            case '-': return new int[]{69, 0};  case '_': return new int[]{69, 1};
+            case '=': return new int[]{70, 0};  case '+': return new int[]{70, 1};
+            case '[': return new int[]{71, 0};  case '{': return new int[]{71, 1};
+            case ']': return new int[]{72, 0};  case '}': return new int[]{72, 1};
+            case '\\': return new int[]{73, 0}; case '|': return new int[]{73, 1};
+            case '`': return new int[]{68, 0};  case '~': return new int[]{68, 1};
+            case '@': return new int[]{77, 0};
+            case '!': return new int[]{8, 1};   case '#': return new int[]{18, 0};
+            case '$': return new int[]{11, 1};  case '%': return new int[]{12, 1};
+            case '^': return new int[]{13, 1};  case '&': return new int[]{14, 1};
+            case '*': return new int[]{17, 0};
+            case '(': return new int[]{16, 1};  case ')': return new int[]{7, 1};
+        }
+        return null;
+    }
+
     static void text(String v) throws Exception {
         if (fast()) {
             for (char ch : v.toCharArray()) {
-                if (ch >= 'a' && ch <= 'z') fastKeys(new int[]{29 + ch - 'a'}, false);
-                else if (ch >= 'A' && ch <= 'Z') fastKeys(new int[]{29 + ch - 'A'}, true);
-                else if (ch >= '0' && ch <= '9') fastKeys(new int[]{7 + ch - '0'}, false);
-                else if (ch == ' ') fastKeys(new int[]{62}, false);
-                else if (ch == ',') fastKeys(new int[]{55}, false);
-                else if (ch == '.') fastKeys(new int[]{56}, false);
-                else if (ch == '@') fastKeys(new int[]{77}, false);
-                else if (ch == '-') fastKeys(new int[]{69}, false);
-                else if (ch == '_') fastKeys(new int[]{69}, true);
+                int[] k = keyFor(ch);
+                if (k != null) fastKeys(new int[]{k[0]}, k[1] == 1);
             }
         } else {
-            StringBuilder sb = new StringBuilder();
-            for (char ch : v.toCharArray()) {
-                if (Character.isLetterOrDigit(ch) && ch < 128) sb.append(ch);
-                else if (ch == ' ') sb.append("%s");
-                else if (".,@-_".indexOf(ch) >= 0) sb.append(ch);
+            for (String part : v.split("\n", -1)) {
+                StringBuilder sb = new StringBuilder();
+                for (char ch : part.toCharArray()) {
+                    if (ch == ' ') sb.append("%s");
+                    else if (ch == '\'') sb.append("'\\''");
+                    else if (ch == '%') sb.append("%");
+                    else if (ch >= 33 && ch < 127) sb.append(ch);
+                }
+                if (sb.length() > 0) sh("input text '" + sb + "'");
+                if (v.indexOf('\n') >= 0 && !part.equals(v)) sh("input keyevent 66");
             }
-            if (sb.length() > 0) sh("input text '" + sb + "'");
         }
     }
 }

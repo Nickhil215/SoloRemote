@@ -21,6 +21,8 @@
 <div id=pad style="height:240px;border-radius:18px;background:#1a1f2b;margin:10px 0;touch-action:none;display:flex;align-items:center;justify-content:center;color:#667;user-select:none">touchpad: swipe = arrows, tap = OK</div>
 <div class=g style="grid-template-columns:1fr"><button id=m onclick=tm()>Mode: Swipe</button></div>
 <input id=t autocomplete=off autocapitalize=off placeholder="Tap here and type: goes live to the screen">
+<textarea id=pb rows=2 placeholder="Paste text here (URLs, passwords...) then press Send" style="width:100%;box-sizing:border-box;font-size:16px;padding:12px;border:0;border-radius:14px;background:#232833;color:#fff"></textarea>
+<div class=g style="grid-template-columns:1fr 1fr"><button class=p onclick=sendPaste()>Send text</button><button onclick="document.getElementById('pb').value=''">Clear box</button></div>
 <div class=g><button onclick="k('del')">⌫ Delete</button><button onclick="k('clear')">Clear</button><button class=p onclick="k('enter')">Enter ↵</button></div>
 <script>const f=(p,q)=>fetch(p+(q?'?'+q:'')).catch(()=>0);
 let W=1280,H=720,mode='swipe',sx,sy,lx,ly,mv=0,t0=0,APPS=[];const P=document.getElementById('pad');
@@ -55,6 +57,7 @@ section(box,'Pinned',FAV.map(by).filter(Boolean));
 section(box,'Recent',REC.filter(p=>!FAV.includes(p)).map(by).filter(Boolean).slice(0,6));
 section(box,'All apps',APPS);
 if(APPS.length)box.insertAdjacentHTML('beforeend','<div class=h style="font-size:12px;text-transform:none">Long-press an app to pin or unpin it</div>')}
+async function sendPaste(){const t=document.getElementById('pb').value;for(let i=0;i<t.length;i+=100)await x(t.slice(i,i+100))}
 document.getElementById('q').addEventListener('input',draw);
 async function init(){try{const i=await (await f('/info')).json();W=i.w;H=i.h;document.title='SoloRemote - '+i.name;
 document.getElementById('st').textContent=i.name+' - '+(i.adb?'connected'+(i.fast?' (fast keys)':''):i.status);
