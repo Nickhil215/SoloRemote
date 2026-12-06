@@ -65,8 +65,15 @@ async function loadVol(){try{const j=await (await f('/vol')).json();V.max=j.max;
 setInterval(()=>{if(document.activeElement!=V&&!document.hidden)loadVol()},5000);
 async function sendPaste(){const t=document.getElementById('pb').value;for(let i=0;i<t.length;i+=100)await x(t.slice(i,i+100))}
 document.getElementById('q').addEventListener('input',draw);
-async function init(){try{const i=await (await f('/info')).json();W=i.w;H=i.h;document.title='SoloRemote - '+i.name;
-document.getElementById('st').textContent=i.name+' - '+(i.adb?'connected'+(i.fast?' (fast keys)':''):i.status);
-const ex=document.getElementById('extras');(i.extras||[]).forEach(z=>{const b=document.createElement('button');b.textContent=z.label;b.onclick=()=>c(z.id);ex.appendChild(b)});
-APPS=await (await f('/apps')).json();draw();loadVol()}catch(e){document.getElementById('st').textContent='cannot reach the device'}}
-init()</script>
+let NAME='',BUILT=0;
+async function refreshStatus(){const st=document.getElementById('st');
+try{const r=await fetch('/info');if(r.status==403){st.textContent='Not paired. Scan the QR code on the TV again.';st.style.color='#ff8a8a';return}
+const i=await r.json();W=i.w;H=i.h;NAME=i.name;document.title='SoloRemote - '+i.name;
+if(i.adb){st.textContent=i.name+' - connected'+(i.fast?' (fast keys)':'');st.style.color='#7fd1a0'}
+else{st.textContent=i.name+' - '+i.status+' (retrying...)';st.style.color='#ffd479'}
+if(!BUILT){BUILT=1;const ex=document.getElementById('extras');(i.extras||[]).forEach(z=>{const b=document.createElement('button');b.textContent=z.label;b.onclick=()=>c(z.id);ex.appendChild(b)});
+APPS=await (await f('/apps')).json();draw();loadVol()}}
+catch(e){st.textContent='Lost connection to the device - is it on and on the same Wi-Fi? Retrying...';st.style.color='#ff8a8a'}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStatus()});
+setInterval(()=>{if(!document.hidden)refreshStatus()},4000);
+refreshStatus()</script>
